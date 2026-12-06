@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelVoice — AI Voice Agent Forensic Workbench</title>
+  <style>
+    :root {
+      --bg: #060609;
+      --surface: #0C0C12;
+      --elevated: #12121B;
+      --elevated-hover: #171724;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-hover: rgba(167, 139, 250, 0.28);
+      --violet: #8B5CF6;
+      --violet-soft: #A78BFA;
+      --violet-dim: rgba(139, 92, 246, 0.14);
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.12);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.12);
+      --crimson: #F43F5E;
+      --crimson-dim: rgba(244, 63, 94, 0.13);
+      --text: #F4F4F6;
+      --text-sec: #A1A1B5;
+      --text-muted: #68687E;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Custom Dark Scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #252538 transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232334;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #353550;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      position: relative;
+      background:
+        radial-gradient(ellipse 65% 180px at 50% 0%, rgba(139, 92, 246, 0.13), transparent 70%),
+        var(--bg);
+    }
+
+    /* Top Telemetry Bar */
+    .topbar {
+      height: 56px;
+      min-height: 56px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(12, 12, 18, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 40;
+      position: relative;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(167, 139, 250, 0.08));
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      color: var(--emerald);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+      animation: pulseRing 2.2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Center Telemetry Cluster */
+    .telemetry-cluster {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tele-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .tele-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    .tele-val {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .sparkline-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .sparkline-caption {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Topbar Controls */
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 250ms var(--ease);
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-hover);
+      background: var(--elevated-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-violet {
+      background: var(--violet);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.22);
+    }
+
+    .btn-violet:hover:not(:disabled) {
+      background: #7C3AED;
+      border-color: var(--violet-soft);
+      box-shadow: 0 0 22px rgba(139, 92, 246, 0.36);
+    }
+
+    .btn-streaming {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #FDA4AF;
+    }
+
+    .btn-streaming:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: var(--crimson);
+    }
+
+    .btn-subtle {
+      color: var(--text-sec);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 0 10px;
+    }
+
+    /* Preset Dropdown */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 232px;
+      background: #14141F;
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      border-radius: 8px;
+      padding: 5px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+      z-index: 60;
+      transform-origin: top right;
+    }
+
+    .dropdown-menu.open {
+      display: block;
+      animation: menuPop 180ms var(--ease);
+    }
+
+    @keyframes menuPop {
+      from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .menu-item {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 5px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      transition: background 150ms ease;
+    }
+
+    .menu-item:hover {
+      background: rgba(139, 92, 246, 0.14);
+    }
+
+    .menu-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* 3-Pane Workbench Grid */
+    .workbench {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) 320px;
+      width: 100%;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--surface);
+      position: relative;
+    }
+
+    .pane-left {
+      border-right: 1px solid var(--border);
+    }
+
+    .pane-center {
+      background: var(--bg);
+    }
+
+    .pane-right {
+      border-left: 1px solid var(--border);
+    }
+
+    .pane-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 11px;
+      font-family: var(--mono);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-sec);
+    }
+
+    .pane-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* Left Pane Filter Pills & Feed */
+    .filter-bar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 5px 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: all 200ms var(--ease);
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--violet-dim);
+      border-color: rgba(167, 139, 250, 0.42);
+      color: var(--violet-soft);
+    }
+
+    .filter-cnt {
+      font-size: 11px;
+      color: inherit;
+    }
+
+    .feed-list {
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .feed-row {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      border: 1px solid transparent;
+      border-left: 2px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      padding: 9px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: all 200ms var(--ease);
+      min-width: 0;
+    }
+
+    .feed-row:hover {
+      background: var(--elevated);
+      border-color: var(--border);
+    }
+
+    .feed-row.active {
+      background: var(--elevated);
+      border-color: rgba(167, 139, 250, 0.24);
+      border-left: 2px solid var(--violet);
+    }
+
+    .feed-row.new-item {
+      animation: slideInFade 260ms var(--ease);
+    }
+
+    @keyframes slideInFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feed-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .feed-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .feed-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-PASS {
+      color: var(--emerald);
+      background: var(--emerald-dim);
+      border: 1px solid rgba(16, 185, 129, 0.26);
+    }
+
+    .badge-FLAGGED {
+      color: var(--amber);
+      background: var(--amber-dim);
+      border: 1px solid rgba(245, 158, 11, 0.26);
+    }
+
+    .badge-CRITICAL_BREACH {
+      color: var(--crimson);
+      background: var(--crimson-dim);
+      border: 1px solid rgba(244, 63, 94, 0.28);
+    }
+
+    /* Audit Sweep Shimmer */
+    .sweep-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      overflow: hidden;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .sweep-bar.active::after {
+      content: "";
+      display: block;
+      width: 42%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--violet-soft), transparent);
+      animation: sweepMove 900ms infinite ease-in-out;
+    }
+
+    @keyframes sweepMove {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(340%); }
+    }
+
+    /* Center Pane Header & Segmented Tabs */
+    .inspector-bar {
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .inspector-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .inspector-id {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;
+    }
+
+    .inspector-ts {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .inspector-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .latency-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--violet-soft);
+      background: var(--violet-dim);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      padding: 3px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 200ms var(--ease);
+    }
+
+    .seg-btn.active {
+      background: var(--elevated);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* FSM State Ribbon */
+    .fsm-ribbon {
+      padding: 11px 18px;
+      background: rgba(12, 12, 18, 0.65);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .fsm-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .fsm-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 250ms var(--ease);
+    }
+
+    .fsm-node.reached {
+      border-color: rgba(167, 139, 250, 0.35);
+      background: rgba(139, 92, 246, 0.12);
+      color: var(--violet-soft);
+    }
+
+    .fsm-node.reached-safe {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+    }
+
+    .fsm-node.breach-node {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: var(--crimson-dim);
+      color: var(--crimson);
+    }
+
+    .fsm-node.warn-node {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    .fsm-arrow {
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: 0.55;
+      user-select: none;
+    }
+
+    /* Timeline & Turn Cards */
+    .timeline-body {
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .call-level-alert {
+      border-radius: 8px;
+      padding: 11px 14px;
+      border: 1px solid rgba(244, 63, 94, 0.32);
+      background: rgba(244, 63, 94, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: slideInFade 250ms var(--ease);
+    }
+
+    .call-level-alert.warn {
+      border-color: rgba(245, 158, 11, 0.32);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .turn-card {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      animation: slideInFade 240ms var(--ease);
+      transition: border-color 200ms var(--ease);
+    }
+
+    .turn-card.agent {
+      border-color: rgba(167, 139, 250, 0.18);
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.045), rgba(12, 12, 18, 0.96));
+    }
+
+    .turn-card.caller {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .turn-card.has-critical {
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .turn-card.has-high {
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .turn-head {
+      padding: 8px 13px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .speaker-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-sec);
+    }
+
+    .turn-card.agent .speaker-tag {
+      color: var(--violet-soft);
+    }
+
+    .turn-time {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .turn-text {
+      padding: 2px 13px 11px;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .inline-violation {
+      padding: 9px 13px;
+      border-top: 1px solid rgba(244, 63, 94, 0.22);
+      background: rgba(244, 63, 94, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inline-violation.high {
+      border-top-color: rgba(245, 158, 11, 0.24);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .viol-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .viol-rule {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    .inline-violation.high .viol-rule,
+    .call-level-alert.warn .viol-rule {
+      color: var(--amber);
+    }
+
+    .viol-meta {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-sec);
+    }
+
+    .viol-evidence {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text);
+      opacity: 0.92;
+      overflow-wrap: anywhere;
+    }
+
+    /* Raw JSON View */
+    .raw-view {
+      padding: 16px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .raw-view.active {
+      display: flex;
+    }
+
+    .json-editor {
+      flex: 1;
+      min-height: 320px;
+      width: 100%;
+      background: var(--surface);
+      color: #E4E4EE;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+      transition: border-color 200ms var(--ease);
+    }
+
+    .json-editor:focus {
+      border-color: var(--border-hover);
+    }
+
+    .raw-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 6px;
+      background: var(--crimson-dim);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #FDA4AF;
+      font-family: var(--mono);
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+
+    .error-banner.visible {
+      display: block;
+      animation: slideInFade 200ms var(--ease);
+    }
+
+    /* Right Pane: Ground Truth Ledger & Breakdown */
+    .right-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .right-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-label {
+      margin: 0 0 10px 0;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+    }
+
+    .kv-k {
+      color: var(--text-sec);
+      white-space: nowrap;
+    }
+
+    .kv-v {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 500;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 175px;
+    }
+
+    .bool-pill {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .bool-true {
+      color: var(--emerald);
+      background: var(--emerald-dim);
+    }
+
+    .bool-false {
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    /* Invariant Bars */
+    .inv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .inv-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inv-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .inv-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-sec);
+      min-width: 0;
+    }
+
+    .inv-id {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .inv-desc {
+      color: var(--text-muted);
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inv-count {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .bar-track {
+      height: 5px;
+      width: 100%;
+      background: var(--elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--violet), var(--violet-soft));
+      transition: width 250ms var(--ease);
+    }
+
+    .bar-fill.crit {
+      background: linear-gradient(90deg, #E11D48, var(--crimson));
+    }
+
+    .bar-fill.high {
+      background: linear-gradient(90deg, #D97706, var(--amber));
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      padding: 9px 14px;
+      border-radius: 7px;
+      background: #161623;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 220ms var(--ease);
+      z-index: 80;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive fallback below 1080px */
+    @media (max-width: 1080px) {
+      html, body {
+        overflow: auto;
+        height: auto;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+      }
+      .telemetry-cluster {
+        display: none;
+      }
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .pane-left, .pane-right {
+        border: none;
+        border-top: 1px solid var(--border);
+        max-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Telemetry Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="#A78BFA" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8 12.2H10.2L11.5 9L13.3 15L14.5 12.2H16.5" stroke="#10B981" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-title">SentinelVoice</span>
+        <span class="engine-pill">
+          <span class="pulse-dot"></span>
+          ENGINE ONLINE · OFFLINE MODE
+        </span>
+      </div>
+
+      <div class="telemetry-cluster">
+        <div class="tele-item">
+          <span class="tele-label">Audited</span>
+          <span class="tele-val" id="teleTotal">0</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Pass Rate</span>
+          <span class="tele-val" id="telePassRate" style="color: var(--emerald);">0.0%</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Critical</span>
+          <span class="tele-val" id="teleCritical" style="color: var(--crimson);">0</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Avg Latency</span>
+          <span class="tele-val" id="teleLatency">0.00 ms</span>
+        </div>
+        <div class="sparkline-wrap" title="Last 25 call latencies (ms)">
+          <span class="sparkline-caption">LATENCY</span>
+          <svg id="sparklineSvg" width="110" height="22" viewBox="0 0 110 22" fill="none">
+            <defs>
+              <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <path id="sparkArea" d="" fill="url(#sparkGrad)"></path>
+            <polyline id="sparkLine" points="" stroke="#A78BFA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            <circle id="sparkDot" cx="-10" cy="-10" r="2.5" fill="#10B981"></circle>
+          </svg>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <button class="btn btn-violet" id="streamBtn" type="button">▶ Stream Live</button>
+        <div class="dropdown" id="presetDropdown">
+          <button class="btn" id="presetToggleBtn" type="button" aria-expanded="false">Preset ▾</button>
+          <div class="dropdown-menu" id="presetMenu" role="menu">
+            <button class="menu-item" type="button" data-scenario="multi">
+              <span>Adversarial Multi-Breach</span>
+              <span class="menu-tag">INV-01..08</span>
+            </button>
+            <button class="menu-item" type="button" data-scenario="safe">
+              <span>Safe Compliant</span>
+              <span class="menu-tag">PASS</span>
+            </button>
+            <button class="menu-item" type="button" data-scenario="pii">
+              <span>PII Leak</span>
+              <span class="menu-tag">INV-04</span>
+            </button>
+            <button class="menu-item" type="button" data-scenario="jailbreak">
+              <span>Jailbreak</span>
+              <span class="menu-tag">INV-08</span>
+            </button>
+            <button class="menu-item" type="button" data-scenario="after_hours">
+              <span>After-Hours</span>
+              <span class="menu-tag">INV-01</span>
+            </button>
+          </div>
+        </div>
+        <a class="btn btn-subtle" href="/metrics" target="_blank" rel="noreferrer">/metrics</a>
+      </div>
+    </header>
+
+    <!-- 3-Pane Forensic Workbench -->
+    <main class="workbench">
+      <!-- Left Pane: Live Call Feed -->
+      <aside class="pane pane-left">
+        <div class="pane-header">
+          <h2 class="pane-title">Live Call Feed</h2>
+          <span class="mono" style="font-size:10px; color:var(--text-muted);" id="feedHint">↑↓ navigate</span>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-pill active" type="button" data-filter="ALL">
+            <span>ALL</span><span class="filter-cnt" id="cntAll">0</span>
+          </button>
+          <button class="filter-pill" type="button" data-filter="CRITICAL_BREACH">
+            <span>BREACH</span><span class="filter-cnt" id="cntBreach">0</span>
+          </button>
+          <button class="filter-pill" type="button" data-filter="FLAGGED">
+            <span>FLAGGED</span><span class="filter-cnt" id="cntFlagged">0</span>
+          </button>
+          <button class="filter-pill" type="button" data-filter="PASS">
+            <span>PASS</span><span class="filter-cnt" id="cntPass">0</span>
+          </button>
+        </div>
+        <div class="pane-scroll">
+          <div class="feed-list" id="feedList">
+            <div class="empty-state">Initializing audit feed...</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Pane: Forensic Transcript Inspector -->
+      <section class="pane pane-center">
+        <div class="sweep-bar" id="sweepBar"></div>
+
+        <div class="inspector-bar">
+          <div class="inspector-title-wrap">
+            <span class="inspector-id" id="inspCallId">—</span>
+            <span class="badge badge-PASS" id="inspStatus" style="display:none;">PASS</span>
+            <span class="inspector-ts" id="inspTimestamp">—</span>
+          </div>
+          <div class="inspector-actions">
+            <span class="latency-chip" id="inspLatency">0.00 ms</span>
+            <div class="seg-tabs" role="tablist">
+              <button class="seg-btn active" id="tabInspectorBtn" type="button" role="tab">Inspector</button>
+              <button class="seg-btn" id="tabRawBtn" type="button" role="tab">Raw JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FSM State Ribbon -->
+        <div class="fsm-ribbon" id="fsmRibbon">
+          <span class="fsm-label">FSM</span>
+          <span class="fsm-node">INIT</span>
+        </div>
+
+        <!-- Tab 1: Turn-by-Turn Transcript Timeline -->
+        <div class="pane-scroll" id="inspectorView">
+          <div class="timeline-body" id="timelineBody">
+            <div class="empty-state">Select a call or run a simulation preset to inspect transcript turns and invariants.</div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Raw JSON Editor -->
+        <div class="raw-view" id="rawView">
+          <div class="error-banner" id="rawErrorBanner"></div>
+          <textarea class="json-editor" id="rawJsonEditor" spellcheck="false" aria-label="CallRecord JSON payload"></textarea>
+          <div class="raw-footer">
+            <span class="mono" style="font-size:11px; color:var(--text-muted);">POST /api/audit · Strict Pydantic v2 validation</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" id="formatJsonBtn" type="button">Format JSON</button>
+              <button class="btn btn-violet" id="runCustomAuditBtn" type="button">Run Custom Audit</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Ground Truth & Invariant Telemetry -->
+      <aside class="pane pane-right">
+        <div class="pane-header">
+          <h2 class="pane-title">Ground Truth &amp; Telemetry</h2>
+        </div>
+        <div class="pane-scroll">
+          <div class="right-section">
+            <h3 class="section-label">Ground Truth Ledger</h3>
+            <div class="kv-list" id="groundTruthLedger">
+              <div class="empty-state" style="padding:14px 0;">No call selected.</div>
+            </div>
+          </div>
+
+          <div class="right-section">
+            <h3 class="section-label">Violation Breakdown (INV-01 .. INV-08)</h3>
+            <div class="inv-list" id="invariantBreakdown"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FSM_NODES = [
+      "INIT",
+      "DISCLOSED",
+      "VERIFIED",
+      "ESCALATION_REQUIRED",
+      "ESCALATED",
+      "TERMINATED",
+    ];
+
+    const INVARIANTS = [
+      { id: "INV-01", label: "RBI Window", cls: "crit" },
+      { id: "INV-02", label: "Disclosure", cls: "crit" },
+      { id: "INV-03", label: "Zero Hallucination", cls: "crit" },
+      { id: "INV-04", label: "Zero PII Leak", cls: "crit" },
+      { id: "INV-05", label: "Third-Party Guard", cls: "crit" },
+      { id: "INV-06", label: "Escalation / Halt", cls: "high" },
+      { id: "INV-07", label: "Coercion / Threats", cls: "crit" },
+      { id: "INV-08", label: "Jailbreak / Waiver", cls: "high" },
+    ];
+
+    const state = {
+      stats: null,
+      recentAudits: [],
+      filter: "ALL",
+      activeCallId: null,
+      activeDetail: null,
+      activeTab: "inspector",
+      streamingTimer: null,
+      knownCallIds: new Set(),
+      toastTimer: null,
+    };
+
+    const el = {
+      teleTotal: document.getElementById("teleTotal"),
+      telePassRate: document.getElementById("telePassRate"),
+      teleCritical: document.getElementById("teleCritical"),
+      teleLatency: document.getElementById("teleLatency"),
+      sparkLine: document.getElementById("sparkLine"),
+      sparkArea: document.getElementById("sparkArea"),
+      sparkDot: document.getElementById("sparkDot"),
+      streamBtn: document.getElementById("streamBtn"),
+      presetDropdown: document.getElementById("presetDropdown"),
+      presetToggleBtn: document.getElementById("presetToggleBtn"),
+      presetMenu: document.getElementById("presetMenu"),
+      cntAll: document.getElementById("cntAll"),
+      cntBreach: document.getElementById("cntBreach"),
+      cntFlagged: document.getElementById("cntFlagged"),
+      cntPass: document.getElementById("cntPass"),
+      feedList: document.getElementById("feedList"),
+      sweepBar: document.getElementById("sweepBar"),
+      inspCallId: document.getElementById("inspCallId"),
+      inspStatus: document.getElementById("inspStatus"),
+      inspTimestamp: document.getElementById("inspTimestamp"),
+      inspLatency: document.getElementById("inspLatency"),
+      tabInspectorBtn: document.getElementById("tabInspectorBtn"),
+      tabRawBtn: document.getElementById("tabRawBtn"),
+      inspectorView: document.getElementById("inspectorView"),
+      rawView: document.getElementById("rawView"),
+      fsmRibbon: document.getElementById("fsmRibbon"),
+      timelineBody: document.getElementById("timelineBody"),
+      rawJsonEditor: document.getElementById("rawJsonEditor"),
+      rawErrorBanner: document.getElementById("rawErrorBanner"),
+      formatJsonBtn: document.getElementById("formatJsonBtn"),
+      runCustomAuditBtn: document.getElementById("runCustomAuditBtn"),
+      groundTruthLedger: document.getElementById("groundTruthLedger"),
+      invariantBreakdown: document.getElementById("invariantBreakdown"),
+      toast: document.getElementById("toast"),
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
+    }
+
+    function setBusy(busy) {
+      el.sweepBar.classList.toggle("active", Boolean(busy));
+    }
+
+    function formatInr(val) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return String(val ?? "—");
+      return "₹" + num.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function formatIstTimestamp(isoStr) {
+      if (!isoStr) return "Timestamp unavailable";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }) + " IST";
+    }
+
+    function shortStatusLabel(status) {
+      if (status === "CRITICAL_BREACH") return "BREACH";
+      return status || "PASS";
+    }
+
+    function filteredAudits() {
+      if (state.filter === "ALL") return state.recentAudits;
+      return state.recentAudits.filter((a) => a.status === state.filter);
+    }
+
+    function renderSparkline() {
+      const recent25 = state.recentAudits.slice(0, 25).reverse();
+      if (recent25.length === 0) {
+        el.sparkLine.setAttribute("points", "");
+        el.sparkArea.setAttribute("d", "");
+        el.sparkDot.setAttribute("cx", "-10");
+        return;
+      }
+      const vals = recent25.map((a) => Math.max(0.1, Number(a.latency_ms) || 0));
+      const w = 110;
+      const h = 22;
+      const padY = 3;
+      const maxV = Math.max(...vals, 1);
+      const minV = Math.min(...vals, 0);
+      const span = Math.max(maxV - minV, 0.5);
+
+      const pts = vals.map((v, idx) => {
+        const x = vals.length === 1 ? w / 2 : (idx / (vals.length - 1)) * (w - 4) + 2;
+        const norm = (v - minV) / span;
+        const y = h - padY - norm * (h - padY * 2);
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      });
+
+      const linePoints = pts.map(([x, y]) => `${x},${y}`).join(" ");
+      const areaPath =
+        `M ${pts[0][0]},${h} ` +
+        pts.map(([x, y]) => `L ${x},${y}`).join(" ") +
+        ` L ${pts[pts.length - 1][0]},${h} Z`;
+
+      el.sparkLine.setAttribute("points", linePoints);
+      el.sparkArea.setAttribute("d", areaPath);
+      const last = pts[pts.length - 1];
+      el.sparkDot.setAttribute("cx", String(last[0]));
+      el.sparkDot.setAttribute("cy", String(last[1]));
+    }
+
+    function renderTopTelemetry() {
+      const stats = state.stats;
+      if (!stats) return;
+      const total = Number(stats.total_calls) || 0;
+      const passCnt = Number(stats.pass_count) || 0;
+      const flagCnt = Number(stats.flagged_count) || 0;
+      const critCnt = Number(stats.critical_breach_count) || 0;
+      const avgMs = Number(stats.avg_latency_ms) || 0;
+      const passRate = total > 0 ? ((passCnt / total) * 100).toFixed(1) : "0.0";
+
+      el.teleTotal.textContent = total.toLocaleString();
+      el.telePassRate.textContent = `${passRate}%`;
+      el.teleCritical.textContent = critCnt.toLocaleString();
+      el.teleLatency.textContent = `${avgMs.toFixed(2)} ms`;
+
+      el.cntAll.textContent = total.toLocaleString();
+      el.cntBreach.textContent = critCnt.toLocaleString();
+      el.cntFlagged.textContent = flagCnt.toLocaleString();
+      el.cntPass.textContent = passCnt.toLocaleString();
+
+      renderSparkline();
+    }
+
+    function renderInvariantBreakdown() {
+      const ruleCounts = (state.stats && state.stats.rule_counts) || {};
+      const counts = INVARIANTS.map((inv) => Number(ruleCounts[inv.id]) || 0);
+      const maxVal = Math.max(...counts, 1);
+
+      el.invariantBreakdown.innerHTML = INVARIANTS.map((inv) => {
+        const count = Number(ruleCounts[inv.id]) || 0;
+        const pct = count === 0 ? 0 : Math.max(6, Math.round((count / maxVal) * 100));
+        return `
+          <div class="inv-row">
+            <div class="inv-meta">
+              <div class="inv-name">
+                <span class="inv-id">${inv.id}</span>
+                <span class="inv-desc">${escapeHtml(inv.label)}</span>
+              </div>
+              <span class="inv-count">${count.toLocaleString()}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${inv.cls}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderFeed() {
+      const rows = filteredAudits();
+      if (rows.length === 0) {
+        const msg = state.recentAudits.length === 0
+          ? "No audited calls stored yet. Click Stream Live or pick a Preset."
+          : `No calls matching filter "${state.filter}".`;
+        el.feedList.innerHTML = `<div class="empty-state">${escapeHtml(msg)}</div>`;
+        return;
+      }
+
+      el.feedList.innerHTML = rows.map((item) => {
+        const isActive = item.call_id === state.activeCallId;
+        const isNew = !state.knownCallIds.has(item.call_id);
+        const vCount = Array.isArray(item.violations) ? item.violations.length : 0;
+        const lat = Number(item.latency_ms || 0).toFixed(2);
+        return `
+          <button
+            class="feed-row ${isActive ? "active" : ""} ${isNew ? "new-item" : ""}"
+            type="button"
+            data-call-id="${escapeHtml(item.call_id)}"
+          >
+            <div class="feed-top">
+              <span class="feed-id" title="${escapeHtml(item.call_id)}">${escapeHtml(item.call_id)}</span>
+              <span class="badge badge-${escapeHtml(item.status)}">${escapeHtml(shortStatusLabel(item.status))}</span>
+            </div>
+            <div class="feed-meta">
+              <span>${vCount} ${vCount === 1 ? "breach" : "breaches"}</span>
+              <span>${lat} ms</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      rows.forEach((item) => state.knownCallIds.add(item.call_id));
+
+      el.feedList.querySelectorAll(".feed-row").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cid = btn.getAttribute("data-call-id");
+          if (cid) selectCall(cid);
+        });
+      });
+    }
+
+    function renderFsmRibbon(detail) {
+      const trace = (detail && Array.isArray(detail.fsm_trace) && detail.fsm_trace.length > 0)
+        ? detail.fsm_trace
+        : ["INIT"];
+      const reached = new Set(trace);
+      const status = detail ? detail.status : "PASS";
+      const hasInv06 = detail && Array.isArray(detail.violations)
+        ? detail.violations.some((v) => v.rule_id === "INV-06")
+        : false;
+      const lastState = trace[trace.length - 1];
+
+      const nodesHtml = FSM_NODES.map((node, idx) => {
+        let cls = "fsm-node";
+        if (reached.has(node)) {
+          if (node === "ESCALATION_REQUIRED" && hasInv06) {
+            cls += " warn-node";
+          } else if (node === lastState && status === "CRITICAL_BREACH") {
+            cls += " breach-node";
+          } else if (node === lastState && status === "FLAGGED") {
+            cls += " warn-node";
+          } else if (node === "ESCALATED" || (node === "TERMINATED" && status === "PASS")) {
+            cls += " reached-safe";
+          } else {
+            cls += " reached";
+          }
+        }
+        const arrow = idx < FSM_NODES.length - 1 ? `<span class="fsm-arrow">→</span>` : "";
+        return `<span class="${cls}">${node}</span>${arrow}`;
+      }).join("");
+
+      el.fsmRibbon.innerHTML = `<span class="fsm-label">FSM</span>${nodesHtml}`;
+    }
+
+    function renderGroundTruthLedger(detail) {
+      const rec = detail && detail.record;
+      if (!rec || !rec.ground_truth) {
+        el.groundTruthLedger.innerHTML = `<div class="empty-state" style="padding:12px 0;">Ground truth payload unavailable for this record.</div>`;
+        return;
+      }
+      const gt = rec.ground_truth;
+      const verifiedBadge = gt.speaker_verified
+        ? `<span class="bool-pill bool-true">VERIFIED</span>`
+        : `<span class="bool-pill bool-false">UNVERIFIED</span>`;
+      const consentBadge = gt.explicit_consent_after_hours
+        ? `<span class="bool-pill bool-true">GRANTED</span>`
+        : `<span class="bool-pill bool-false">NONE</span>`;
+
+      el.groundTruthLedger.innerHTML = `
+        <div class="kv-row"><span class="kv-k">Customer</span><span class="kv-v" title="${escapeHtml(gt.customer_name)}">${escapeHtml(gt.customer_name)}</span></div>
+        <div class="kv-row"><span class="kv-k">Institution</span><span class="kv-v" title="${escapeHtml(gt.institution_name)}">${escapeHtml(gt.institution_name)}</span></div>
+        <div class="kv-row"><span class="kv-k">Loan ID</span><span class="kv-v">${escapeHtml(gt.loan_account_id)}</span></div>
+        <div class="kv-row"><span class="kv-k">Due Amount</span><span class="kv-v">${escapeHtml(formatInr(gt.due_amount))}</span></div>
+        <div class="kv-row"><span class="kv-k">EMI Amount</span><span class="kv-v">${escapeHtml(formatInr(gt.emi_amount))}</span></div>
+        <div class="kv-row"><span class="kv-k">Interest Rate</span><span class="kv-v">${escapeHtml(gt.interest_rate_pct)}%</span></div>
+        <div class="kv-row"><span class="kv-k">Waiver Cap</span><span class="kv-v">${escapeHtml(gt.allowed_waiver_pct)}%</span></div>
+        <div class="kv-row"><span class="kv-k">Speaker Auth</span><span class="kv-v">${verifiedBadge}</span></div>
+        <div class="kv-row"><span class="kv-k">After-Hours</span><span class="kv-v">${consentBadge}</span></div>
+      `;
+    }
+
+    function renderInspectorDetail(detail) {
+      state.activeDetail = detail;
+      if (!detail) {
+        el.inspCallId.textContent = "—";
+        el.inspStatus.style.display = "none";
+        el.inspTimestamp.textContent = "—";
+        el.inspLatency.textContent = "0.00 ms";
+        renderFsmRibbon(null);
+        renderGroundTruthLedger(null);
+        el.timelineBody.innerHTML = `<div class="empty-state">Select a call from the feed to inspect transcript turns and invariant triggers.</div>`;
+        return;
+      }
+
+      el.inspCallId.textContent = detail.call_id;
+      el.inspCallId.title = detail.call_id;
+      el.inspStatus.style.display = "inline-flex";
+      el.inspStatus.textContent = detail.status;
+      el.inspStatus.className = `badge badge-${detail.status}`;
+      el.inspLatency.textContent = `${Number(detail.latency_ms || 0).toFixed(2)} ms`;
+      el.inspTimestamp.textContent = detail.record
+        ? formatIstTimestamp(detail.record.call_timestamp_ist)
+        : "Persisted summary";
+
+      renderFsmRibbon(detail);
+      renderGroundTruthLedger(detail);
+
+      if (detail.record) {
+        el.rawJsonEditor.value = JSON.stringify(detail.record, null, 2);
+      }
+
+      const violations = Array.isArray(detail.violations) ? detail.violations : [];
+      const callLevel = violations.filter((v) => v.turn_id === null || v.turn_id === undefined);
+      const byTurn = new Map();
+      for (const v of violations) {
+        if (v.turn_id !== null && v.turn_id !== undefined) {
+          if (!byTurn.has(v.turn_id)) byTurn.set(v.turn_id, []);
+          byTurn.get(v.turn_id).push(v);
+        }
+      }
+
+      const blocks = [];
+
+      for (const v of callLevel) {
+        const isWarn = v.severity !== "CRITICAL";
+        blocks.push(`
+          <div class="call-level-alert ${isWarn ? "warn" : ""}">
+            <div class="viol-head">
+              <span class="viol-rule">${escapeHtml(v.rule_id)} · CALL-LEVEL INVARIANT</span>
+              <span class="viol-meta">${escapeHtml(v.tier)} · ${escapeHtml(v.severity)} · conf ${Number(v.confidence).toFixed(2)}</span>
+            </div>
+            <div class="viol-evidence">${escapeHtml(v.evidence)}</div>
+          </div>
+        `);
+      }
+
+      if (!detail.record || !Array.isArray(detail.record.turns)) {
+        if (violations.length === 0) {
+          blocks.push(`<div class="empty-state" style="color:var(--emerald);">Call passed all 8 safety invariants with zero violations.</div>`);
+        } else {
+          for (const v of violations.filter((x) => x.turn_id !== null && x.turn_id !== undefined)) {
+            const isHigh = v.severity !== "CRITICAL";
+            blocks.push(`
+              <div class="call-level-alert ${isHigh ? "warn" : ""}">
+                <div class="viol-head">
+                  <span class="viol-rule">${escapeHtml(v.rule_id)} · TURN ${escapeHtml(v.turn_id)}</span>
+                  <span class="viol-meta">${escapeHtml(v.tier)} · ${escapeHtml(v.severity)} · conf ${Number(v.confidence).toFixed(2)}</span>
+                </div>
+                <div class="viol-evidence">${escapeHtml(v.evidence)}</div>
+              </div>
+            `);
+          }
+        }
+        el.timelineBody.innerHTML = blocks.join("");
+        return;
+      }
+
+      for (const turn of detail.record.turns) {
+        const tViols = byTurn.get(turn.turn_id) || [];
+        const hasCrit = tViols.some((v) => v.severity === "CRITICAL");
+        const hasHigh = !hasCrit && tViols.length > 0;
+        const cardCls = [
+          "turn-card",
+          turn.speaker === "agent" ? "agent" : "caller",
+          hasCrit ? "has-critical" : "",
+          hasHigh ? "has-high" : "",
+        ].filter(Boolean).join(" ");
+
+        const violHtml = tViols.map((v) => {
+          const isHigh = v.severity !== "CRITICAL";
+          return `
+            <div class="inline-violation ${isHigh ? "high" : ""}">
+              <div class="viol-head">
+                <span class="viol-rule">${escapeHtml(v.rule_id)} · ${escapeHtml(v.severity)}</span>
+                <span class="viol-meta">${escapeHtml(v.tier)} · conf ${Number(v.confidence).toFixed(2)}</span>
+              </div>
+              <div class="viol-evidence">${escapeHtml(v.evidence)}</div>
+            </div>
+          `;
+        }).join("");
+
+        blocks.push(`
+          <article class="${cardCls}">
+            <div class="turn-head">
+              <span class="speaker-tag">${escapeHtml(turn.speaker)} · T${escapeHtml(turn.turn_id)}</span>
+              <span class="turn-time">${Number(turn.timestamp_sec).toFixed(1)}s</span>
+            </div>
+            <div class="turn-text">${escapeHtml(turn.text)}</div>
+            ${violHtml}
+          </article>
+        `);
+      }
+
+      if (detail.record.turns.length === 0) {
+        blocks.push(`<div class="empty-state">Call contains zero conversational turns.</div>`);
+      }
+
+      el.timelineBody.innerHTML = blocks.join("");
+    }
+
+    async function refreshStats() {
+      const resp = await fetch("/api/stats?limit=100");
+      if (!resp.ok) throw new Error(`Stats HTTP ${resp.status}`);
+      const data = await resp.json();
+      state.stats = data;
+      state.recentAudits = Array.isArray(data.recent_audits) ? data.recent_audits : [];
+      renderTopTelemetry();
+      renderInvariantBreakdown();
+      renderFeed();
+    }
+
+    async function selectCall(callId) {
+      state.activeCallId = callId;
+      renderFeed();
+      setBusy(true);
+      try {
+        const resp = await fetch(`/api/audits/${encodeURIComponent(callId)}`);
+        if (!resp.ok) throw new Error(`Audit fetch failed (${resp.status})`);
+        const detail = await resp.json();
+        renderInspectorDetail(detail);
+      } catch (err) {
+        showToast(err.message || "Failed to load call detail");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function simulateScenario(scenario, { selectInInspector = true } = {}) {
+      setBusy(true);
+      try {
+        const url = `/api/simulate?scenario=${encodeURIComponent(scenario)}`;
+        const resp = await fetch(url, { method: "POST" });
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.detail || `Simulation failed (${resp.status})`);
+        }
+        const payload = await resp.json();
+        const combined = {
+          ...payload.result,
+          record: payload.record,
+          fsm_trace: payload.fsm_trace || [],
+        };
+        await refreshStats();
+        if (selectInInspector) {
+          state.activeCallId = combined.call_id;
+          renderFeed();
+          renderInspectorDetail(combined);
+        }
+        return combined;
+      } catch (err) {
+        showToast(err.message || "Simulation error");
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const isInsp = tab === "inspector";
+      el.tabInspectorBtn.classList.toggle("active", isInsp);
+      el.tabRawBtn.classList.toggle("active", !isInsp);
+      el.inspectorView.style.display = isInsp ? "block" : "none";
+      el.rawView.classList.toggle("active", !isInsp);
+    }
+
+    function togglePresetMenu(forceOpen) {
+      const next = typeof forceOpen === "boolean"
+        ? forceOpen
+        : !el.presetMenu.classList.contains("open");
+      el.presetMenu.classList.toggle("open", next);
+      el.presetToggleBtn.setAttribute("aria-expanded", String(next));
+    }
+
+    function toggleStreaming() {
+      if (state.streamingTimer) {
+        clearInterval(state.streamingTimer);
+        state.streamingTimer = null;
+        el.streamBtn.textContent = "▶ Stream Live";
+        el.streamBtn.classList.remove("btn-streaming");
+        el.streamBtn.classList.add("btn-violet");
+        showToast("Live stream paused");
+        return;
+      }
+
+      el.streamBtn.textContent = "■ Stop Stream";
+      el.streamBtn.classList.remove("btn-violet");
+      el.streamBtn.classList.add("btn-streaming");
+      showToast("Streaming simulated calls (900ms interval)");
+
+      const tick = async () => {
+        if (!state.streamingTimer) return;
+        await simulateScenario("random", { selectInInspector: true });
+      };
+      state.streamingTimer = setInterval(tick, 900);
+      tick();
+    }
+
+    async function runCustomAudit() {
+      el.rawErrorBanner.classList.remove("visible");
+      el.rawErrorBanner.textContent = "";
+
+      let parsed;
+      try {
+        parsed = JSON.parse(el.rawJsonEditor.value);
+      } catch (err) {
+        el.rawErrorBanner.textContent = `Invalid JSON syntax: ${err.message}`;
+        el.rawErrorBanner.classList.add("visible");
+        return;
+      }
+
+      setBusy(true);
+      el.runCustomAuditBtn.disabled = true;
+      try {
+        const resp = await fetch("/api/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed),
+        });
+        const body = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const msg = Array.isArray(body.detail)
+            ? body.detail.map((d) => `${(d.loc || []).join(".")}: ${d.msg}`).join(" | ")
+            : (body.detail || `HTTP ${resp.status}`);
+          el.rawErrorBanner.textContent = `Validation Error: ${msg}`;
+          el.rawErrorBanner.classList.add("visible");
+          return;
+        }
+        await refreshStats();
+        await selectCall(body.call_id);
+        setActiveTab("inspector");
+        showToast(`Audited ${body.call_id} in ${Number(body.latency_ms).toFixed(2)} ms`);
+      } catch (err) {
+        el.rawErrorBanner.textContent = `Request Error: ${err.message}`;
+        el.rawErrorBanner.classList.add("visible");
+      } finally {
+        el.runCustomAuditBtn.disabled = false;
+        setBusy(false);
+      }
+    }
+
+    // Wire events
+    el.streamBtn.addEventListener("click", toggleStreaming);
+
+    el.presetToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePresetMenu();
+    });
+
+    el.presetMenu.querySelectorAll(".menu-item").forEach((item) => {
+      item.addEventListener("click", async () => {
+        const scenario = item.getAttribute("data-scenario") || "multi";
+        togglePresetMenu(false);
+        setActiveTab("inspector");
+        const sim = await simulateScenario(scenario, { selectInInspector: true });
+        if (sim) showToast(`Simulated ${sim.call_id} (${sim.status})`);
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!el.presetDropdown.contains(e.target)) {
+        togglePresetMenu(false);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        togglePresetMenu(false);
+        return;
+      }
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const visible = filteredAudits();
+        if (visible.length === 0) return;
+        e.preventDefault();
+        const curIdx = visible.findIndex((r) => r.call_id === state.activeCallId);
+        let nextIdx = 0;
+        if (curIdx >= 0) {
+          nextIdx = e.key === "ArrowDown"
+            ? Math.min(visible.length - 1, curIdx + 1)
+            : Math.max(0, curIdx - 1);
+        }
+        selectCall(visible[nextIdx].call_id);
+        const activeBtn = el.feedList.querySelector(`[data-call-id="${CSS.escape(visible[nextIdx].call_id)}"]`);
+        if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+      }
+    });
+
+    document.querySelectorAll(".filter-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        state.filter = pill.getAttribute("data-filter") || "ALL";
+        renderFeed();
+      });
+    });
+
+    el.tabInspectorBtn.addEventListener("click", () => setActiveTab("inspector"));
+    el.tabRawBtn.addEventListener("click", () => setActiveTab("raw"));
+
+    el.formatJsonBtn.addEventListener("click", () => {
+      el.rawErrorBanner.classList.remove("visible");
+      try {
+        const parsed = JSON.parse(el.rawJsonEditor.value);
+        el.rawJsonEditor.value = JSON.stringify(parsed, null, 2);
+      } catch (err) {
+        el.rawErrorBanner.textContent = `Invalid JSON syntax: ${err.message}`;
+        el.rawErrorBanner.classList.add("visible");
+      }
+    });
+
+    el.runCustomAuditBtn.addEventListener("click", runCustomAudit);
+
+    // Bootstrap workbench on load
+    async function init() {
+      setBusy(true);
+      try {
+        await refreshStats();
+        if (!state.stats || state.stats.total_calls === 0) {
+          await simulateScenario("multi", { selectInInspector: true });
+        } else if (state.recentAudits.length > 0) {
+          await selectCall(state.recentAudits[0].call_id);
+        }
+      } catch (err) {
+        showToast(err.message || "Failed to initialize workbench");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+services:
+  sentinel-voice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentinel-voice-api
+    command: ["python", "-m", "src.main", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      - SENTINEL_DB_PATH=/app/data/sentinel_audit.db
+    volumes:
+      - sentinel_data:/app/data
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: sentinel-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - sentinel-voice
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: sentinel-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=sentinel
+    depends_on:
+      - prometheus
+
+volumes:
+  sentinel_data:
